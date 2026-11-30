@@ -1,4 +1,4 @@
-name: Deploy Field Notes
+name: Deploy H1nata's Notes
 on:
   push:
     branches: [main]

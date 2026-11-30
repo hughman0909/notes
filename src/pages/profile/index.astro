@@ -1,0 +1,79 @@
+---
+import Base from '../../layouts/Base.astro';
+
+type T = { en: string; ja: string };
+const intro: T = {
+  en: "I'm a student who loves security, mainly interested in reversing, AI security, and threat-related security.",
+  ja: 'セキュリティ好きの学生です。主にReversing、AI、脅威関連のセキュリティに興味があります。',
+};
+const now: T[] = [
+  { en: 'Building an analysis helper for obfuscated x86 binaries', ja: '難読化されたx86バイナリの解析ヘルパーを開発中' },
+  { en: 'Studying reversing, pwn, and AI', ja: 'Rev、Pwn、AIを勉強中' },
+  { en: 'Considering learning with HTB', ja: 'HTBでの学習を検討中' },
+];
+const activities: (T & { href?: string })[] = [
+  { en: 'Participated in four hackathons (won awards in two) and served as a mentor at an on-campus hackathon', ja: 'ハッカソンに4回参加（うち2回で受賞）。学内ハッカソンではメンターを担当' },
+  { en: 'Attended Security Camp 2026 Connect (Device) and the National Convention (Threat Analysis), and joined Security Camp Mini (Ibaraki) as a tutor', ja: 'セキュリティ・キャンプ2026 コネクト（デバイス）、全国大会（脅威解析）に参加、ミニ（茨城）ではチューターとして参加' },
+  { en: 'Ministry of Defense CTF — ranked 78th in the U25 division', ja: '防衛省CTF U25部門 78位' },
+  { en: 'SECCON Beginners CTF 2026 — solved mainly the rev challenges', ja: 'SECCON Beginners CTF 2026 — rev問題を中心に解答', href: 'https://zenn.dev/hugh_malsec09/articles/796864fde5cb40' },
+  { en: 'FFRI × NFLabs. Cybersecurity Challenge 2026 — solved mainly the malware analysis challenges', ja: 'FFRI × NFLabs. Cybersecurity Challenge 2026 — マルウェア解析問題を中心に解答', href: 'https://zenn.dev/hugh_malsec09/articles/b830139a9c5fdf' },
+  { en: 'Worked as an intern at a web development startup for four months', ja: 'Web開発のスタートアップで4か月間インターンとして勤務' },
+  { en: 'Attended try! Swift Tokyo 2026', ja: 'try! Swift Tokyo 2026に参加' },
+];
+const lookingFor: T = {
+  en: 'Looking for internship and part-time opportunities in security (especially analysis and threat intelligence) and development.',
+  ja: 'セキュリティ（特に解析・脅威インテリジェンス）や開発のインターン・アルバイトの機会を探しています。',
+};
+const links: [string, string][] = [
+  ['GitHub', 'https://github.com/hughman0909'],
+  ['X', 'https://x.com/hughman_malsec'],
+  ['Zenn', 'https://zenn.dev/hugh_malsec09'],
+  ['Qiita', 'https://qiita.com/malsec_hugh09'],
+  ['Medium', 'https://medium.com/@hinata_malsec09'],
+];
+---
+<Base title="Profile" description="Hinata Yamaguchi — student focused on reversing, obfuscation, binary exploitation, and AI security.">
+<section class="section-wrap archive profile" data-lang="en">
+  <div class="profile-top">
+    <div class="eyebrow"><span class="status-dot"></span> WHO'S BEHIND THE NOTES</div>
+    <div class="profile-lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+      <button type="button" data-set-lang="en" lang="en" aria-pressed="true">EN</button>
+    </div>
+  </div>
+  <h1>Profile<span class="accent">.</span></h1>
+  <p class="profile-name"><span data-l="en" lang="en">Hinata Yamaguchi</span><span data-l="ja" lang="ja">山口 暖 <small>Hinata Yamaguchi</small></span></p>
+  <p class="archive-description">Reversing / Obfuscation / Binary Exploit / AI enthusiast</p>
+
+  <div class="profile-grid">
+    <div class="profile-main">
+      <section><div class="profile-label">01 / INTRO</div>
+        <p><span data-l="en" lang="en">{intro.en}</span><span data-l="ja" lang="ja">{intro.ja}</span></p></section>
+      <section><div class="profile-label">02 / NOW</div>
+        <ul>{now.map(item => <li><span data-l="en" lang="en">{item.en}</span><span data-l="ja" lang="ja">{item.ja}</span></li>)}</ul></section>
+      <section><div class="profile-label">03 / ACTIVITIES</div>
+        <ul>{activities.map(item => <li>{item.href
+          ? <a href={item.href} target="_blank" rel="noopener noreferrer"><span data-l="en" lang="en">{item.en}</span><span data-l="ja" lang="ja">{item.ja}</span> ↗</a>
+          : <><span data-l="en" lang="en">{item.en}</span><span data-l="ja" lang="ja">{item.ja}</span></>}</li>)}</ul></section>
+      <section><div class="profile-label">04 / CONTACT</div>
+        <p><span data-l="en" lang="en">{lookingFor.en}</span><span data-l="ja" lang="ja">{lookingFor.ja}</span></p>
+        <p class="profile-email">malsechugh09 [at] gmail.com</p>
+        <ul class="profile-links">{links.map(([label, href]) => <li><a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a></li>)}</ul></section>
+    </div>
+  </div>
+</section>
+</Base>
+<script>
+const root = document.querySelector<HTMLElement>('.profile');
+const buttons = document.querySelectorAll<HTMLButtonElement>('[data-set-lang]');
+function setLang(lang: string) {
+  if (!root || (lang !== 'en' && lang !== 'ja')) return;
+  root.dataset.lang = lang;
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
+  try { localStorage.setItem('profile-lang', lang); } catch {}
+}
+let saved: string | null = null;
+try { saved = localStorage.getItem('profile-lang'); } catch {}
+if (saved) setLang(saved);
+buttons.forEach(b => b.addEventListener('click', () => setLang(b.dataset.setLang!)));
+</script>

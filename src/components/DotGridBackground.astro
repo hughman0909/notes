@@ -1,0 +1,111 @@
+---
+/**
+ * DotGridBackground.astro — S1 Dot Grid（サイト全体用の控えめな背景）
+ *
+ * - ページ全体の一番奥に固定（position: fixed; z-index: -2）。
+ * - ほとんど見えないドットのグリッドに、明るさの波が斜めにゆっくり通る。
+ *   本文の邪魔をしないよう、1秒に24コマ程度に抑え、カーソルには反応しない。
+ * - ヒーローには HeroTrace.astro が上から重なって不透明に描くので、
+ *   ヒーローの部分ではこの背景は見えない（両方置いて大丈夫）。
+ *
+ * 使い方: Layout の <body> 直下に <DotGridBackground /> を置く。
+ *         body の背景色は transparent にするか外す。
+ */
+interface Props {
+  /** ドットの間隔(px) */
+  gap?: number;
+  /** 波の頂上でだけ混ざるアクセント色 */
+  accent?: string;
+}
+const { gap = 28, accent = "#97b4a3" } = Astro.props;
+---
+
+<div class="dot-bg" aria-hidden="true" data-gap={gap} data-accent={accent}>
+  <canvas></canvas>
+</div>
+
+<style>
+  .dot-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background: #111418;
+  }
+  .dot-bg canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>
+
+<script>
+  const BG = "#111418";
+  const BASE = "223, 229, 232";
+  const FPS = 24;
+
+  const toRgb = (hex: string) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    const n = parseInt(m ? m[1] : "97b4a3", 16);
+    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+  };
+
+  function init(root: HTMLElement) {
+    const canvas = root.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const G = Number(root.dataset.gap) || 28;
+    const A = toRgb(root.dataset.accent || "");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let w = 0, h = 0, t = 0, raf = 0, last = 0, acc = 0;
+
+    function draw() {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, w, h);
+      for (let y = G / 2; y < h; y += G) {
+        for (let x = G / 2; x < w; x += G) {
+          const z = Math.sin((x + y) * 0.004 - t * 0.5) * 0.5 + 0.5; // 斜めに流れる波
+          const a = 0.035 + z * z * 0.05;
+          ctx.fillStyle = z > 0.92 ? `rgba(${A}, ${a + 0.03})` : `rgba(${BASE}, ${a})`;
+          ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+        }
+      }
+    }
+
+    function resize() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function tick(now: number) {
+      const dt = Math.min(now - last, 100) / 1000;
+      last = now; t += dt; acc += dt;
+      if (acc >= 1 / FPS) { acc = 0; draw(); }
+      raf = requestAnimationFrame(tick);
+    }
+
+    const start = () => {
+      if (reduced || raf || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+
+    let rt = 0;
+    addEventListener("resize", () => { clearTimeout(rt); rt = window.setTimeout(resize, 120); });
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+
+    resize();
+    start();
+  }
+
+  document.querySelectorAll<HTMLElement>(".dot-bg").forEach((el) => {
+    if (el.dataset.ready) return;
+    el.dataset.ready = "1";
+    init(el);
+  });
+</script>

@@ -41,3 +41,12 @@ Thumbs.db
 /src/content/posts/custom-bytecode-vm/
 /src/content/posts/windows-api-hashing/
 /src/content/posts/sample*/
+
+# Local-only development handoff instructions
+/AGENTS.md
+
+# Local assistant settings and SSH keys (preventive)
+/CLAUDE.md
+.claude/
+id_rsa*
+id_ed25519*

@@ -1,0 +1,185 @@
+---
+/**
+ * HeroTrace.astro — 04 Trace（流れる逆アセンブリ）
+ *
+ * ⚠ ヒーロー（タイトル）セクション専用。
+ *   - 親セクションの中だけに描画する（position: absolute）。ページ全体やほかのセクションには敷かない。
+ *   - サイト全体の背景は別コンポーネント（控えめなもの）を使う前提。
+ *   - 親が画面外にあるあいだは描画を止める。
+ *
+ * 使い方:
+ *   <section class="hero">           ← position: relative; isolation: isolate; を付ける
+ *     <HeroTrace />
+ *     ...見出しなど
+ *   </section>
+ */
+interface Props {
+  /** カーソル周りの照らし半径(px) */
+  radius?: number;
+  /** アクセント色（"lies beneath." と同じ色） */
+  accent?: string;
+}
+const { radius = 230, accent = "#97b4a3" } = Astro.props;
+---
+
+<div class="hero-trace" aria-hidden="true" data-radius={radius} data-accent={accent}>
+  <canvas></canvas>
+  <div class="hero-trace__fade"></div>
+</div>
+
+<style>
+  .hero-trace {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .hero-trace canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* 上はヘッダー、下は次のセクションへ自然に溶かす。見出しの裏は少し暗く */
+  .hero-trace__fade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, #111418 0%, rgba(17, 20, 24, 0) 22%, rgba(17, 20, 24, 0) 72%, #111418 100%),
+      radial-gradient(ellipse at 32% 52%, rgba(17, 20, 24, 0.6) 0%, rgba(17, 20, 24, 0) 55%);
+  }
+</style>
+
+<script>
+  const BG = "#111418";
+  const BASE = "223, 229, 232";
+  const LH = 19; // 行の高さ
+  const COL_W = 380; // 列の幅
+  const FONT = '11px "JetBrains Mono", "SFMono-Regular", Menlo, monospace';
+
+  type Col = { x: number; off: number; sp: number; addr: number; lines: string[] };
+
+  const toRgb = (hex: string) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+    const n = parseInt(m ? m[1] : "97b4a3", 16);
+    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+  };
+  const rnd = (n: number) => (Math.random() * n) | 0;
+  const rh = (n: number) => "0x" + rnd(n).toString(16);
+  const loc = () => (0x401000 + rnd(0x3000)).toString(16);
+
+  function genLine(col: Col) {
+    const ops: [string, string][] = [
+      ["mov", `rax, qword [rbp-${rh(0x40)}]`], ["lea", `rdi, [rip+${rh(0x4000)}]`], ["call", `sub_${loc()}`],
+      ["xor", "eax, eax"], ["test", "al, al"], ["jne", `loc_${loc()}`], ["cmp", `dword [rbp-0x4], ${rh(0x20)}`],
+      ["push", "rbp"], ["pop", "r12"], ["ret", ""], ["add", `rsp, ${rh(0x60)}`], ["movzx", "eax, byte [rax+rcx]"],
+      ["shl", `edx, ${rh(8)}`], ["xor", `edx, ${rh(0x100)}`], ["ror", "eax, 0xd"], ["imul", "eax, eax, 0x1003f"],
+      ["jmp", "qword [rax*8+0x4031c0]"], ["nop", ""], ["cmovne", "eax, edx"], ["and", "eax, 0xff"],
+    ];
+    const [mn, op] = ops[rnd(ops.length)];
+    const nb = 1 + rnd(6);
+    let bytes = "";
+    for (let i = 0; i < nb; i++) bytes += rnd(256).toString(16).padStart(2, "0") + " ";
+    const s = col.addr.toString(16).padStart(8, "0") + "  " + bytes.padEnd(19) + mn.padEnd(7) + op;
+    col.addr += nb;
+    return s;
+  }
+
+  function init(root: HTMLElement) {
+    const canvas = root.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
+    const host = root.parentElement!; // ヒーローセクション
+    const R = Number(root.dataset.radius) || 230;
+    const A = toRgb(root.dataset.accent || "");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let w = 0, h = 0, cols: Col[] = [], ripCol = 0;
+    const p = { x: 0, y: 0, tx: 0, ty: 0, on: false };
+    let raf = 0, last = 0, visible = true;
+
+    function setup() {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const first = !w;
+      w = r.width; h = r.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (first) { p.x = p.tx = w * 0.62; p.y = p.ty = h * 0.5; }
+      const nRow = Math.ceil(h / LH) + 2;
+      cols = [];
+      for (let k = 0; k < Math.ceil(w / COL_W); k++) {
+        const col: Col = { x: k * COL_W + 20, off: 0, sp: 6 + Math.random() * 12, addr: 0x401000 + rnd(0x8000) * 4, lines: [] };
+        for (let i = 0; i < nRow; i++) col.lines.push(genLine(col));
+        cols.push(col);
+      }
+      ripCol = Math.min(2, cols.length - 1);
+      draw(0);
+    }
+
+    function draw(dt: number) {
+      const ripY = h * 0.56;
+      ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
+      ctx.font = FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      cols.forEach((col, k) => {
+        col.off += col.sp * dt;
+        while (col.off >= LH) { col.off -= LH; col.lines.shift(); col.lines.push(genLine(col)); }
+        col.lines.forEach((s, i) => {
+          const y = i * LH - col.off + LH / 2;
+          const dx = Math.max(col.x - p.x, 0, p.x - (col.x + 330));
+          const d = Math.hypot(dx, y - p.y) / R;
+          const t = d < 1 ? (1 - d) * (1 - d) : 0;
+          if (k === ripCol && Math.abs(y - ripY) < LH / 2) {
+            // デバッガの「今ここ」行
+            ctx.fillStyle = `rgba(${A}, 0.08)`; ctx.fillRect(col.x - 16, y - LH / 2, 360, LH);
+            ctx.fillStyle = `rgba(${A}, 0.75)`; ctx.fillText(">", col.x - 12, y); ctx.fillText(s, col.x, y);
+          } else {
+            ctx.fillStyle = t > 0 ? `rgba(${A}, ${0.05 + t * 0.6})` : `rgba(${BASE}, 0.05)`;
+            ctx.fillText(s, col.x, y);
+          }
+        });
+      });
+    }
+
+    function tick(now: number) {
+      const dt = Math.min(now - last, 100) / 1000;
+      last = now;
+      if (!p.on) {
+        const s = now / 1000;
+        p.tx = w * (0.62 + 0.2 * Math.sin(s * 0.13));
+        p.ty = h * (0.5 + 0.2 * Math.sin(s * 0.09 + 1.3));
+      }
+      const k = 1 - Math.pow(0.002, dt);
+      p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
+      draw(dt);
+      raf = requestAnimationFrame(tick);
+    }
+
+    const start = () => {
+      if (reduced || raf || !visible || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+
+    host.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const r = host.getBoundingClientRect();
+      p.tx = e.clientX - r.left; p.ty = e.clientY - r.top; p.on = true;
+    }, { passive: true });
+    host.addEventListener("pointerleave", () => { p.on = false; });
+
+    new ResizeObserver(setup).observe(canvas);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); }).observe(host);
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+
+    setup();
+    start();
+  }
+
+  document.querySelectorAll<HTMLElement>(".hero-trace").forEach((el) => {
+    if (el.dataset.ready) return;
+    el.dataset.ready = "1";
+    init(el);
+  });
+</script>
