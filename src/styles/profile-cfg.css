@@ -1,0 +1,41 @@
+/* プロフィール（制御フローグラフ）。すべて .cfg の下に閉じ、他のページには影響させない */
+html:has(.cfg){--bg:#062a30;--surface:#0b3940;--text:#f6efe4;--muted:#a9c4c0;--accent:#ffcfae;--border:#1d4b51;--pn:#0b3940;--bar:#15525a;--ink:#f6efe4;--peach:#ffcfae;--coral:#ff8b6e;--jade:#5fd6c2;--deep:#031a1e;--line:#3f8a8c;overflow-x:clip}
+.cfg{position:relative;overflow-x:clip;font:500 16px/1.65 var(--mono),'Noto Sans JP',monospace;color:var(--ink);padding-bottom:110px}
+.cfg-wires{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.cfg [hidden]{display:none!important}
+.cfg-bar{position:sticky;top:12px;z-index:20;display:flex;justify-content:flex-end;gap:12px;max-width:1240px;margin:16px auto 0;padding:0 24px;pointer-events:none}
+.cfg-bar>*{pointer-events:auto}
+.cfg-lang{display:flex;background:var(--pn);border:1.5px solid var(--line)}
+.cfg-lang button{min-height:42px;padding:0 13px;font-size:14px;color:var(--muted)}.cfg-lang button[aria-pressed=true]{color:var(--ink);background:var(--bar)}
+.cfg-term-toggle{min-height:45px;padding:0 14px;background:var(--pn);border:1.5px solid var(--line);color:var(--peach);font-weight:700;font-size:15px;white-space:nowrap}
+.cfg-term-toggle:hover,.cfg-term-toggle[aria-expanded=true]{background:var(--peach);color:var(--deep)}
+.cfg-graph{position:relative;max-width:1240px;margin:auto;padding:26px 24px 0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:76px 26px;align-items:start}
+.cfg .n{background:var(--pn);border:1.5px solid var(--line);box-shadow:6px 6px 0 var(--deep);position:relative;min-width:0}
+.cfg.live .n{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.cfg.live .n:active{cursor:grabbing}
+.cfg .n>b{display:block;background:var(--bar);padding:3px 12px;font-weight:500;font-size:14px;transition:background .6s}
+.cfg .n.hit>b{background:#2f868a;transition:none}
+.cfg .n>div{padding:14px 16px}
+.cfg p{margin:0 0 10px;line-height:1.65}.cfg p:last-child{margin:0}
+.cfg h1,.cfg h2{letter-spacing:-.01em;font-weight:700;line-height:1.2}.cfg h1{font-size:clamp(28px,3.4vw,42px);margin:0 0 8px}.cfg h2{font-size:28px;margin:0 0 6px;color:var(--peach)}
+.cfg ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.cfg .n a{color:var(--peach);text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:5px}
+.n-start{grid-column:3/11;text-align:center}.n-half{grid-column:span 6}.n-switch{grid-column:4/10;text-align:center}.cfg .n-switch h2{margin:0}
+.n-case{grid-column:span 3}.n-case.row-start{grid-column:1/span 3}.n-case.row-2{grid-column:span 4}.n-case.row-2.row-start{grid-column:1/span 4}
+.n-contact{grid-column:3/11}.cfg-email{font-weight:700;font-size:19px;user-select:text;-webkit-user-select:text}
+.cfg-links{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:26px}.n-link{text-align:center}.cfg .n-link>div,.cfg .n-sh>div{padding:0}.cfg .n-link{min-width:150px}.cfg .n-link a{display:block;padding:12px 26px;font-weight:700}
+.n-sh{grid-column:5/9;text-align:center}.cfg-term-open{display:block;width:100%;padding:14px;color:var(--peach);font-weight:700}.cfg-term-open:hover{background:var(--peach);color:var(--deep)}
+.cfg .n.fake{position:absolute;left:0;top:0;width:150px;font-size:13px;line-height:1.35;cursor:default;background:#08323a;border-color:#2c5c62;color:#a9c4c0}
+.cfg .n.fake>b{background:#1d454c;font-size:13px}.cfg .n.fake>div{padding:6px 10px;white-space:pre;overflow:hidden}
+.cfg .n.dispatcher{width:190px;border-color:var(--coral);color:var(--ink)}.cfg .n.dispatcher>b{background:var(--coral);color:var(--deep);font-weight:700}.cfg .n.dispatcher.hit>b{background:#ffa88f}
+.cfg-obf{position:fixed;right:20px;bottom:20px;z-index:21;padding:14px 22px;background:var(--coral);color:var(--deep);font-weight:700;box-shadow:6px 6px 0 var(--deep);transition:background .3s}
+.cfg-obf.on{background:var(--jade)}.cfg-obf:hover{color:var(--deep);filter:brightness(1.08)}.cfg-obf:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--deep)}
+.cfg-term{position:fixed;top:70px;right:max(24px,calc(50vw - 596px));width:min(580px,calc(100vw - 32px));z-index:22;background:var(--deep);border:1.5px solid var(--jade);box-shadow:8px 8px 0 var(--deep);transform-origin:100% 0;transition:transform .22s cubic-bezier(.2,.9,.3,1.15),opacity .15s,visibility .22s}
+.cfg-term.off{transform:scale(.06);opacity:0;visibility:hidden}
+.cfg-term>header{display:flex;justify-content:space-between;align-items:center;background:var(--bar);padding-left:14px;font-size:14px}.cfg-term-close{min-width:44px;min-height:40px;font-size:20px}
+.cfg-shell{height:min(330px,52vh);overflow:auto;overscroll-behavior:contain;padding:14px 18px;font-size:15px;cursor:text}
+.cfg-shell .out{white-space:pre-wrap;overflow-wrap:anywhere}.cfg-shell .out b,.cfg-shell label,.cfg-shell a{color:var(--peach);font-weight:500}.cfg-shell a{text-decoration:underline;text-underline-offset:4px}
+.cfg-shell form{display:flex;gap:9px}.cfg-shell input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font-size:16px;padding:2px 0}
+@media(max-width:800px){.cfg-graph{gap:52px 0;padding-inline:18px}.cfg-graph>.n:not(.fake),.n-case.row-start,.n-case.row-2,.n-case.row-2.row-start{grid-column:1/-1}.cfg-links{flex-direction:column;gap:40px}.cfg-bar{padding:0 18px}.cfg-term-toggle span{display:none}.cfg-term{right:16px}}
+
+/* 固定の Obfuscate ボタンがフッターのリンクに重ならないようにする */
+body:has(.cfg-obf:not([hidden])) .site-footer { padding-bottom: 96px; }
