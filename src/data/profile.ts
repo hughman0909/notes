@@ -11,7 +11,7 @@ export const intro: Text = {
 };
 export const now: Text[] = [
   { en: 'Studying reversing, pwn, and AI-related security', ja: 'Rev、Pwn、AI関連のセキュリティを勉強中' },
-  { en: 'Interested in EDR, obfuscation, and Windows drivers', ja: 'EDRや難読化、Windowsドライバに興味あり' },
+  { en: 'Interested in EDR and obfuscation', ja: 'EDRや難読化に興味あり' },
   { en: 'I love crackmes', ja: 'Crackmeらぶです' },
   { en: 'Considering learning with HTB', ja: 'HTBでの学習を検討中' },
 ];
